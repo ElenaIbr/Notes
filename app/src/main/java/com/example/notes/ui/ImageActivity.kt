@@ -51,6 +51,6 @@ class ImageActivity : AppCompatActivity() {
             }
         }
         val back = findViewById<ImageButton>(R.id.return_to_note)
-        back.setOnClickListener { onBackPressed() }
+        back.setOnClickListener { finish() }
     }
 }
