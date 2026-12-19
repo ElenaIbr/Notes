@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,8 +41,18 @@ internal fun NoteListScreen(
     MaterialTheme(colorScheme = lightColorScheme(primary = Color.Black)) {
         Box(Modifier.fillMaxSize().background(Color.White).background(colorResource(R.color.lavanda))) {
             Column(Modifier.padding(horizontal = 15.dp)) {
-                Spacer(Modifier.height(15.dp))
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    text = "Notes",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(Modifier.height(20.dp))
+
                 SearchField(state.query, onSearch)
+
                 LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Fixed(2),
                     contentPadding = PaddingValues(top = 18.dp, bottom = 100.dp),
@@ -58,12 +69,23 @@ internal fun NoteListScreen(
                 }
             }
             FloatingActionButton(
-                onClick = { focus.clearFocus(); onOpen(null) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 32.dp),
-                shape = CircleShape,
-                containerColor = colorResource(R.color.yellow_color)
+                onClick = {
+                    focus.clearFocus()
+                    onOpen(null)
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 32.dp)
+                    .size(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                containerColor = colorResource(R.color.yellow_color),
+                contentColor = Color.Black
             ) {
-                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.add_note), Modifier.size(24.dp), tint = Color.Black)
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = stringResource(R.string.add_note),
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
         if (state.pendingDelete != null) {
@@ -75,22 +97,58 @@ internal fun NoteListScreen(
 @Composable
 private fun SearchField(query: String, onSearch: (String) -> Unit) {
     val focus = LocalFocusManager.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+
     BasicTextField(
         value = query,
         onValueChange = onSearch,
         singleLine = true,
-        textStyle = TextStyle(fontSize = 18.sp),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(
+            color = MaterialTheme.colorScheme.onSurface
+        ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-        modifier = Modifier.fillMaxWidth().background(Color.White, CircleShape)
-            .border(1.dp, Color(0xFFE0E0E0), CircleShape).heightIn(min = 30.dp),
+        keyboardActions = KeyboardActions(
+            onSearch = { focus.clearFocus() }
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .background(Color.White, shape)
+            .border(1.dp, Color(0xFFE0E0E0), shape),
         decorationBox = { input ->
-            Row(Modifier.padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.ic_loupe), null, Modifier.size(15.dp))
-                Spacer(Modifier.width(10.dp))
-                Box {
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onSearch("") }) {
+                        Icon(
+                            painter = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
+                            contentDescription = "Clear search",
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Icon(
+                    painter = painterResource(R.drawable.ic_loupe),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(Modifier.width(12.dp))
+
+                Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) {
-                        Text(stringResource(R.string.searchHint), color = Color.DarkGray, fontSize = 18.sp)
+                        Text(
+                            text = stringResource(R.string.searchHint),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     input()
                 }
