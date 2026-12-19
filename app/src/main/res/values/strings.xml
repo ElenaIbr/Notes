@@ -21,4 +21,6 @@
     <string name="note_created">New note saved!</string>
     <string name="note_updated">Changes saved!</string>
     <string name="save_failed">Could not save note. Try again.</string>
+    <string name="empty_title">No title</string>
+    <string name="empty_description">No description</string>
 </resources>

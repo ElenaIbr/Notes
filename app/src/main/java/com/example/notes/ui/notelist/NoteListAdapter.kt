@@ -58,11 +58,22 @@ internal fun NoteCard(note: Note, onOpen: () -> Unit, onDelete: () -> Unit) {
             }
         ) {
             Column(Modifier.clickable(onClick = onOpen).padding(10.dp, 10.dp, 10.dp, 5.dp)) {
-                Text(note.title, maxLines = 1, fontSize = 18.sp, lineHeight = 24.sp)
+                Text(
+                    note.title.ifEmpty { stringResource(R.string.empty_title) },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 18.sp,
+                    lineHeight = 24.sp
+                )
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    note.dec, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    color = colorResource(R.color.gray), fontSize = 16.sp, lineHeight = 21.sp
+                    note.dec.ifEmpty { stringResource(R.string.empty_description) },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 16.sp,
+                    lineHeight = 21.sp,
+                    color = colorResource(R.color.gray),
+
                 )
                 if (note.uri.startsWith("content://")) {
                     AttachmentThumbnail(note.uri)
