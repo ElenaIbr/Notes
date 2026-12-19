@@ -37,7 +37,11 @@ class NoteListScreenTest {
             compose.onNode(hasSetTextAction()).performTextInput("rav")
             compose.waitUntil(5000) { model.state.value.notes.size == 1 }
             compose.onNodeWithText("Work").assertDoesNotExist()
-            compose.onNodeWithContentDescription("Image attached").assertIsDisplayed()
+            // The test URI has no provider. A failed thumbnail must leave the card usable.
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("Image unavailable").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Image unavailable").assertIsDisplayed()
             val card = compose.onNodeWithText("Travel")
             card.performClick()
             assertEquals(listOf(null, repository.notes("Travel").single()), opened)
