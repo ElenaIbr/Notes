@@ -1,79 +1,73 @@
 package com.example.notes.ui.notelist
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.content.Intent
-import android.util.Log
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
-import androidx.recyclerview.widget.RecyclerView
-import com.example.notes.ui.NoteActivity
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.notes.R
 import com.example.notes.model.Note
-import com.example.notes.utilits.IntentConstants
 
-class NoteListAdapter(list : ArrayList<Note>, context : Context) : RecyclerView.Adapter<NoteListAdapter.Holder>() {
-
-    private var listArray = list
-    private var contextC = context
-
-
-    class Holder(itemView: View, context: Context) : RecyclerView.ViewHolder(itemView) {
-
-        private val title: TextView = itemView.findViewById(R.id.titleTv)
-        private val desc: TextView = itemView.findViewById(R.id.decTv)
-        private val time: TextView = itemView.findViewById(R.id.timeTV)
-        private val attached: ImageView = itemView.findViewById(R.id.attached)
-
-        private val contextY = context
-
-        @SuppressLint("SetTextI18n")
-        fun setTitle(tit : Note){
-
-            title.text = tit.title
-            desc.text = tit.dec
-            time.text = tit.time
-
-            if(tit.uri.contains("content")) {
-                attached.visibility = View.VISIBLE
-            } else {
-                attached.visibility = View.GONE
+@Composable
+internal fun NoteCard(note: Note, onOpen: () -> Unit, onDelete: () -> Unit) {
+    val swipe = rememberSwipeToDismissBoxState()
+    val deleteLabel = stringResource(R.string.delete_note)
+    // Swiping only requests confirmation. Reset the card even if the dialog is cancelled.
+    LaunchedEffect(swipe.currentValue) {
+        if (swipe.currentValue == SwipeToDismissBoxValue.StartToEnd) {
+            onDelete()
+            swipe.snapTo(SwipeToDismissBoxValue.Settled)
+        }
+    }
+    SwipeToDismissBox(
+        state = swipe,
+        enableDismissFromEndToStart = false,
+        backgroundContent = {}
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = colorResource(R.color.yellow),
+            shadowElevation = 3.dp,
+            modifier = Modifier.fillMaxWidth().semantics {
+                customActions = listOf(CustomAccessibilityAction(deleteLabel) {
+                    onDelete()
+                    true
+                })
             }
-
-            itemView.setOnClickListener {
-                val intent = Intent(contextY, NoteActivity::class.java)
-                intent.putExtra(IntentConstants.TITLE_KEY, tit.title)
-                intent.putExtra(IntentConstants.DES_KEY, tit.dec)
-                intent.putExtra(IntentConstants.ID_KEY, requireNotNull(tit.id))
-                intent.putExtra(IntentConstants.URI_KEY, tit.uri)
-                contextY.startActivity(intent)
-
+        ) {
+            Column(Modifier.clickable(onClick = onOpen).padding(10.dp, 10.dp, 10.dp, 5.dp)) {
+                Text(note.title, maxLines = 1, fontSize = 18.sp, lineHeight = 24.sp)
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    note.dec, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = colorResource(R.color.gray), fontSize = 16.sp, lineHeight = 21.sp
+                )
+                if (note.uri.contains("content")) {
+                    Image(
+                        painterResource(R.drawable.ic_baseline_attach_file_24),
+                        stringResource(R.string.attachment), Modifier.align(Alignment.CenterHorizontally)
+                    )
+                }
+                Text(
+                    note.time, Modifier.align(Alignment.End).padding(top = 5.dp, end = 2.dp),
+                    color = colorResource(R.color.dark_gray), fontSize = 10.sp,
+                    lineHeight = 13.sp, fontStyle = FontStyle.Italic
+                )
             }
         }
     }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val inflater = LayoutInflater.from(parent.context)
-        return Holder(inflater.inflate(R.layout.item_rc, parent, false), contextC)
-    }
-
-    override fun onBindViewHolder(holder: Holder, position: Int) {
-        holder.setTitle(listArray[position])
-    }
-
-    override fun getItemCount(): Int {
-        return listArray.size
-    }
-
-    fun updateAdapter(list: List<Note>) {
-        listArray.clear()
-        listArray.addAll(list)
-        notifyDataSetChanged()
-    }
-
-    fun noteIdAt(position: Int): Int? = listArray.getOrNull(position)?.id
-
 }

@@ -8,4 +8,7 @@
     <string name="delete_dialog">Delete the note?</string>
     <string name="yes">Yes</string>
     <string name="cancel">Cancel</string>
+    <string name="add_note">Add note</string>
+    <string name="attachment">Image attached</string>
+    <string name="delete_note">Delete note</string>
 </resources>
