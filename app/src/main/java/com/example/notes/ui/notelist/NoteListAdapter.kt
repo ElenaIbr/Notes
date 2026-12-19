@@ -12,7 +12,6 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notes.ui.NoteActivity
 import com.example.notes.R
-import com.example.notes.database.DbManager
 import com.example.notes.model.Note
 import com.example.notes.utilits.IntentConstants
 
@@ -48,7 +47,7 @@ class NoteListAdapter(list : ArrayList<Note>, context : Context) : RecyclerView.
                 val intent = Intent(contextY, NoteActivity::class.java)
                 intent.putExtra(IntentConstants.TITLE_KEY, tit.title)
                 intent.putExtra(IntentConstants.DES_KEY, tit.dec)
-                intent.putExtra(IntentConstants.ID_KEY, tit.id)
+                intent.putExtra(IntentConstants.ID_KEY, requireNotNull(tit.id))
                 intent.putExtra(IntentConstants.URI_KEY, tit.uri)
                 contextY.startActivity(intent)
 
@@ -69,18 +68,12 @@ class NoteListAdapter(list : ArrayList<Note>, context : Context) : RecyclerView.
         return listArray.size
     }
 
-    fun updateAdapter(list : ArrayList<Note>) {
+    fun updateAdapter(list: List<Note>) {
         listArray.clear()
         listArray.addAll(list)
-        listArray.reverse()
         notifyDataSetChanged()
     }
 
-    fun deleteLine(position : Int, dbManager: DbManager) {
-        dbManager.deleteFromDb(listArray[position].id.toString())
-        listArray.removeAt(position)
-        notifyItemRangeChanged(0, listArray.size)
-        notifyItemRemoved(position)
-    }
+    fun noteIdAt(position: Int): Int? = listArray.getOrNull(position)?.id
 
 }

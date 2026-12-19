@@ -23,7 +23,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var mBinding: ActivityMainBinding
 
-    //lateinit var myDbManager : DbManager
+    private val repository get() = (application as MyApplication).noteRepository
     lateinit var myAdapter : NoteListAdapter
 
     val context = this
@@ -31,7 +31,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        //myDbManager = DbManager(this)
         myAdapter = NoteListAdapter(ArrayList(), this)
 
         mBinding = ActivityMainBinding.inflate(layoutInflater)
@@ -45,14 +44,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         mBinding.editt.text?.clear()
         mBinding.editt.clearFocus()
-        fillArrayForAdapter()
-
-        myAdapter.updateAdapter((application as MyApplication).myDbManager.readDbData(""))
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        //myDbManager.closeDb()
+        myAdapter.updateAdapter(repository.notes())
     }
 
     fun onClickAdd(view: View) {
@@ -71,7 +63,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onTextChanged(s: CharSequence, start: Int,
                                        before: Int, count: Int) {
-                myAdapter.updateAdapter((application as MyApplication).myDbManager.readDbData(s.toString()))
+                myAdapter.updateAdapter(repository.notes(s.toString()))
             }
         })
     }
@@ -89,10 +81,6 @@ class MainActivity : AppCompatActivity() {
         mBinding.rView.layoutManager = layoutManager
     }
 
-    private fun fillArrayForAdapter() {
-        myAdapter.updateAdapter((application as MyApplication).myDbManager.readDbData(""))
-    }
-
     private fun deleteBySwap(): ItemTouchHelper {
         return ItemTouchHelper(object: ItemTouchHelper.
         SimpleCallback(0, ItemTouchHelper.RIGHT){
@@ -105,9 +93,11 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                val id = myAdapter.noteIdAt(viewHolder.adapterPosition) ?: return
                 showDialog(
                     onYesClick = {
-                        myAdapter.deleteLine(viewHolder.adapterPosition, (application as MyApplication).myDbManager)
+                        repository.delete(id)
+                        myAdapter.updateAdapter(repository.notes(mBinding.editt.text.toString()))
                         mBinding.emptLst.visibility = View.VISIBLE
                         Toast.makeText(context, getString(R.string.delete), Toast.LENGTH_SHORT).show()
                     }
@@ -125,7 +115,7 @@ class MainActivity : AppCompatActivity() {
         builder.setView(view)
         cancelButton.setOnClickListener {
             builder.dismiss()
-            myAdapter.updateAdapter((application as MyApplication).myDbManager.readDbData(""))
+            myAdapter.updateAdapter(repository.notes())
             mBinding.emptLst.visibility = View.GONE
         }
         yesButton.setOnClickListener {

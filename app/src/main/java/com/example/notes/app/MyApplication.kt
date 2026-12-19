@@ -1,16 +1,9 @@
 package com.example.notes.app
 
 import android.app.Application
-import com.example.notes.database.DbManager
+import com.example.notes.repository.NoteRepository
+import com.example.notes.repository.SQLiteNoteRepository
 
 class MyApplication : Application() {
-
-    lateinit var myDbManager : DbManager
-
-    override fun onCreate() {
-        super.onCreate()
-
-        myDbManager = DbManager(this)
-        myDbManager.openDb()
-    }
+    val noteRepository: NoteRepository by lazy { SQLiteNoteRepository(this) }
 }

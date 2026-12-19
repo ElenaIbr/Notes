@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import com.example.notes.app.MyApplication
+import com.example.notes.model.Note
 import com.example.notes.databinding.ActivityNoteBinding
 import com.example.notes.utilits.IntentConstants
 import java.text.SimpleDateFormat
@@ -18,8 +19,6 @@ import com.example.notes.R
 
 
 class NoteActivity : AppCompatActivity() {
-
-    //private val myDbManager = DbManager(this)
 
     private lateinit var mBinding: ActivityNoteBinding
 
@@ -70,11 +69,6 @@ class NoteActivity : AppCompatActivity() {
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        //myDbManager.closeDb()
-    }
-
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
 
@@ -96,11 +90,17 @@ class NoteActivity : AppCompatActivity() {
 
         mBinding.addImBtn.visibility = View.GONE
 
+        val note = Note(
+            id = if (forEdit) elementId else null,
+            title = title.toString(),
+            dec = content.toString(),
+            time = getCurTime(),
+            uri = (if (forEdit) imgView else uriImg).toString()
+        )
+        (application as MyApplication).noteRepository.save(note)
         if (forEdit) {
-            (application as MyApplication).myDbManager.updateLine(title.toString(), content.toString(), elementId, getCurTime(), imgView.toString())
             Toast.makeText(view.context, "Changes saved!", Toast.LENGTH_SHORT).show()
         } else {
-            (application as MyApplication).myDbManager.insertToDb(title.toString(), content.toString(), getCurTime(), uriImg.toString())
             Toast.makeText(view.context, "New note saved!", Toast.LENGTH_SHORT).show()
             onBackPressed()
         }
