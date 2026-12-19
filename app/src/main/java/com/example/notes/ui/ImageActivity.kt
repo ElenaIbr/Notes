@@ -28,9 +28,10 @@ class ImageActivity : AppCompatActivity() {
 
         val content = findViewById<View>(R.id.image_root)
         ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
-            val safe = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
+            val safe =
+                insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                )
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
             insets
         }
@@ -39,22 +40,17 @@ class ImageActivity : AppCompatActivity() {
         val i = intent
         erlImage?.setImage(ImageSource.uri(Uri.parse(i.getStringExtra(IntentConstants.URI_KEY))))
 
-
         val turnBtn = findViewById<ImageButton>(R.id.turnBtn)
         turnBtn.setOnClickListener {
-            if(imgOrientation>=270) {
-                imgOrientation=0
+            if (imgOrientation >= 270) {
+                imgOrientation = 0
                 erlImage.orientation = imgOrientation
-            }
-            else{
+            } else {
                 imgOrientation += 90
                 erlImage.orientation = imgOrientation
             }
         }
         val back = findViewById<ImageButton>(R.id.return_to_note)
-        back.setOnClickListener {
-            onBackPressed()
-        }
-
+        back.setOnClickListener { onBackPressed() }
     }
 }

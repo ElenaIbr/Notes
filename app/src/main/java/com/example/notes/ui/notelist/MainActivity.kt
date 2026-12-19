@@ -20,15 +20,17 @@ import com.example.notes.ui.enableLightEdgeToEdge
 import com.example.notes.utilits.IntentConstants
 
 class MainActivity : ComponentActivity() {
-    private val model by viewModels<NoteListViewModel> {
-        viewModelFactory {
-            initializer { NoteListViewModel((application as MyApplication).noteRepository) }
+    private val model by
+        viewModels<NoteListViewModel> {
+            viewModelFactory {
+                initializer { NoteListViewModel((application as MyApplication).noteRepository) }
+            }
         }
-    }
 
-    private val editor = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        model.search("")
-    }
+    private val editor =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            model.search("")
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,7 +44,13 @@ class MainActivity : ComponentActivity() {
                     model.messageShown()
                 }
             }
-            NoteListScreen(state, model::search, ::openEditor, model::requestDelete, model::confirmDelete)
+            NoteListScreen(
+                state,
+                model::search,
+                ::openEditor,
+                model::requestDelete,
+                model::confirmDelete,
+            )
         }
     }
 

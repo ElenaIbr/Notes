@@ -1,6 +1,14 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10'
+    id 'com.diffplug.spotless' version '8.3.0'
+}
+
+spotless {
+    kotlin {
+        target 'src/**/*.kt'
+        ktfmt('0.59').kotlinlangStyle()
+    }
 }
 
 android {

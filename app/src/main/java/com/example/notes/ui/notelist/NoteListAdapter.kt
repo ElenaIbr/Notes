@@ -41,21 +41,21 @@ internal fun NoteCard(note: Note, onOpen: () -> Unit, onDelete: () -> Unit) {
             swipe.snapTo(SwipeToDismissBoxValue.Settled)
         }
     }
-    SwipeToDismissBox(
-        state = swipe,
-        enableDismissFromEndToStart = false,
-        backgroundContent = {}
-    ) {
+    SwipeToDismissBox(state = swipe, enableDismissFromEndToStart = false, backgroundContent = {}) {
         Surface(
             shape = RoundedCornerShape(10.dp),
             color = colorResource(R.color.yellow),
             shadowElevation = 3.dp,
-            modifier = Modifier.fillMaxWidth().semantics {
-                customActions = listOf(CustomAccessibilityAction(deleteLabel) {
-                    onDelete()
-                    true
-                })
-            }
+            modifier =
+                Modifier.fillMaxWidth().semantics {
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction(deleteLabel) {
+                                onDelete()
+                                true
+                            }
+                        )
+                },
         ) {
             Column(Modifier.clickable(onClick = onOpen).padding(10.dp, 10.dp, 10.dp, 5.dp)) {
                 Text(
@@ -63,7 +63,7 @@ internal fun NoteCard(note: Note, onOpen: () -> Unit, onDelete: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     fontSize = 18.sp,
-                    lineHeight = 24.sp
+                    lineHeight = 24.sp,
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
@@ -73,15 +73,17 @@ internal fun NoteCard(note: Note, onOpen: () -> Unit, onDelete: () -> Unit) {
                     fontSize = 16.sp,
                     lineHeight = 21.sp,
                     color = colorResource(R.color.gray),
-
                 )
                 if (note.uri.startsWith("content://")) {
                     AttachmentThumbnail(note.uri)
                 }
                 Text(
-                    note.time, Modifier.align(Alignment.End).padding(top = 5.dp, end = 2.dp),
-                    color = colorResource(R.color.dark_gray), fontSize = 10.sp,
-                    lineHeight = 13.sp, fontStyle = FontStyle.Italic
+                    note.time,
+                    Modifier.align(Alignment.End).padding(top = 5.dp, end = 2.dp),
+                    color = colorResource(R.color.dark_gray),
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    fontStyle = FontStyle.Italic,
                 )
             }
         }
@@ -91,21 +93,22 @@ internal fun NoteCard(note: Note, onOpen: () -> Unit, onDelete: () -> Unit) {
 @Composable
 private fun AttachmentThumbnail(uri: String) {
     val context = LocalContext.current
-    val request = remember(context, uri) {
-        ImageRequest.Builder(context)
-            .data(uri)
-            // Bound both decoded dimensions even for panoramas. Crop only when drawing.
-            .size(640, 384)
-            .scale(Scale.FIT)
-            .build()
-    }
+    val request =
+        remember(context, uri) {
+            ImageRequest.Builder(context)
+                .data(uri)
+                // Bound both decoded dimensions even for panoramas. Crop only when drawing.
+                .size(640, 384)
+                .scale(Scale.FIT)
+                .build()
+        }
     var unavailable by remember(uri) { mutableStateOf(false) }
     Spacer(Modifier.height(6.dp))
     if (unavailable) {
         Text(
             stringResource(R.string.image_unavailable),
             color = colorResource(R.color.dark_gray),
-            style = MaterialTheme.typography.bodySmall
+            style = MaterialTheme.typography.bodySmall,
         )
     } else {
         AsyncImage(
@@ -113,7 +116,7 @@ private fun AttachmentThumbnail(uri: String) {
             contentDescription = stringResource(R.string.attachment),
             modifier = Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(6.dp)),
             contentScale = ContentScale.Crop,
-            onError = { unavailable = true }
+            onError = { unavailable = true },
         )
     }
 }

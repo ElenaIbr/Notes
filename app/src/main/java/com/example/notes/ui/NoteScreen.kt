@@ -39,13 +39,11 @@ internal fun NoteScreen(
     onShare: () -> Unit,
     onPick: () -> Unit,
     onRemove: () -> Unit,
-    onView: (String) -> Unit
+    onView: (String) -> Unit,
 ) {
     val editable = state.editing && !state.saving
     val titleFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        if (editable) titleFocus.requestFocus()
-    }
+    LaunchedEffect(Unit) { if (editable) titleFocus.requestFocus() }
     MaterialTheme {
         Box(
             Modifier.fillMaxSize()
@@ -54,41 +52,72 @@ internal fun NoteScreen(
                 .safeDrawingPadding()
         ) {
             // Reserve the action row outside the scroll viewport so it cannot cover the caret.
-            Column(Modifier.fillMaxSize().padding(bottom = 96.dp).verticalScroll(rememberScrollState())) {
-                Row(Modifier.padding(top = 10.dp, end = 20.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.fillMaxSize().padding(bottom = 96.dp).verticalScroll(rememberScrollState())
+            ) {
+                Row(
+                    Modifier.padding(top = 10.dp, end = 20.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconButton(onClick = onBack, enabled = !state.saving) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back_to_list),
-                            Modifier.size(24.dp), tint = Color.Unspecified)
+                        Icon(
+                            painterResource(R.drawable.ic_arrow_back),
+                            stringResource(R.string.back_to_list),
+                            Modifier.size(24.dp),
+                            tint = Color.Unspecified,
+                        )
                     }
                     NoteField(
-                        state.title, onTitle, R.string.title, editable,
+                        state.title,
+                        onTitle,
+                        R.string.title,
+                        editable,
                         Modifier.focusRequester(titleFocus)
                             .border(1.dp, colorResource(R.color.yellow_color), CircleShape)
                             .padding(15.dp),
-                        singleLine = true
+                        singleLine = true,
                     )
                 }
-                state.image?.let { uri ->
-                    Attachment(uri, editable, onView, onRemove)
-                }
+                state.image?.let { uri -> Attachment(uri, editable, onView, onRemove) }
                 NoteField(
-                    state.body, onBody, R.string.content, editable,
-                    Modifier.padding(10.dp).padding(13.dp)
+                    state.body,
+                    onBody,
+                    R.string.content,
+                    editable,
+                    Modifier.padding(10.dp).padding(13.dp),
                 )
             }
             Row(
                 Modifier.align(Alignment.BottomEnd).padding(20.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                NoteAction(R.drawable.ic_baseline_share_24, R.string.share_note, R.color.yellow_color, onShare)
+                NoteAction(
+                    R.drawable.ic_baseline_share_24,
+                    R.string.share_note,
+                    R.color.yellow_color,
+                    onShare,
+                )
                 if (state.editing) {
-                    NoteAction(R.drawable.ic_baseline_image_24, R.string.attach_image, R.color.gray) {
+                    NoteAction(
+                        R.drawable.ic_baseline_image_24,
+                        R.string.attach_image,
+                        R.color.gray,
+                    ) {
                         if (!state.saving) onPick()
                     }
-                    NoteAction(R.drawable.ic_baseline_save_24, R.string.save_note, R.color.yellow_color, onSave)
+                    NoteAction(
+                        R.drawable.ic_baseline_save_24,
+                        R.string.save_note,
+                        R.color.yellow_color,
+                        onSave,
+                    )
                 } else {
-                    NoteAction(R.drawable.ic_baseline_edit_24, R.string.edit_note, R.color.gray, onEdit)
+                    NoteAction(
+                        R.drawable.ic_baseline_edit_24,
+                        R.string.edit_note,
+                        R.color.gray,
+                        onEdit,
+                    )
                 }
             }
         }
@@ -97,8 +126,12 @@ internal fun NoteScreen(
 
 @Composable
 private fun NoteField(
-    value: String, onChange: (String) -> Unit, label: Int, enabled: Boolean,
-    modifier: Modifier, singleLine: Boolean = false
+    value: String,
+    onChange: (String) -> Unit,
+    label: Int,
+    enabled: Boolean,
+    modifier: Modifier,
+    singleLine: Boolean = false,
 ) {
     val hint = stringResource(label)
     val style = TextStyle(color = colorResource(R.color.textColor), fontSize = 18.sp)
@@ -114,12 +147,17 @@ private fun NoteField(
                 if (value.isEmpty()) Text(hint, style = style, color = Color.Gray)
                 input()
             }
-        }
+        },
     )
 }
 
 @Composable
-private fun Attachment(uri: String, editable: Boolean, onView: (String) -> Unit, onRemove: () -> Unit) {
+private fun Attachment(
+    uri: String,
+    editable: Boolean,
+    onView: (String) -> Unit,
+    onRemove: () -> Unit,
+) {
     var loaded by remember(uri) { mutableStateOf<Boolean?>(null) }
     Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(220.dp).padding(15.dp)) {
         AsyncImage(
@@ -128,14 +166,17 @@ private fun Attachment(uri: String, editable: Boolean, onView: (String) -> Unit,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().clickable(enabled = loaded == true) { onView(uri) },
             onSuccess = { loaded = true },
-            onError = { loaded = false }
+            onError = { loaded = false },
         )
         if (loaded == false) {
             Text(stringResource(R.string.image_unavailable), Modifier.align(Alignment.Center))
         }
         if (editable) {
             IconButton(onClick = onRemove, modifier = Modifier.align(Alignment.TopEnd)) {
-                Icon(painterResource(R.drawable.ic_baseline_delete_24), stringResource(R.string.remove_image))
+                Icon(
+                    painterResource(R.drawable.ic_baseline_delete_24),
+                    stringResource(R.string.remove_image),
+                )
             }
         }
     }

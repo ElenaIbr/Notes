@@ -27,8 +27,11 @@ class NoteListScreenTest {
             val opened = mutableListOf<Note?>()
             compose.setContent {
                 NoteListScreen(
-                    model.state.collectAsState().value, model::search, { opened.add(it) },
-                    model::requestDelete, model::confirmDelete
+                    model.state.collectAsState().value,
+                    model::search,
+                    { opened.add(it) },
+                    model::requestDelete,
+                    model::confirmDelete,
                 )
             }
             compose.runOnIdle { model.search("") }

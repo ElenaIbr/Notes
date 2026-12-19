@@ -47,10 +47,15 @@ class NoteEditorTest {
             compose.waitUntil(5000) { draft.state.value.result == SaveResult.CREATED }
             val row = repository.notes().single()
             assertEquals("content://photos/1", row.uri)
-            val handle = SavedStateHandle(mapOf(
-                IntentConstants.ID_KEY to row.id, IntentConstants.TITLE_KEY to row.title,
-                IntentConstants.DES_KEY to row.dec, IntentConstants.URI_KEY to row.uri
-            ))
+            val handle =
+                SavedStateHandle(
+                    mapOf(
+                        IntentConstants.ID_KEY to row.id,
+                        IntentConstants.TITLE_KEY to row.title,
+                        IntentConstants.DES_KEY to row.dec,
+                        IntentConstants.URI_KEY to row.uri,
+                    )
+                )
             val editor = NoteViewModel(repository, handle)
             assertFalse(editor.state.value.editing)
             compose.runOnIdle {
@@ -81,17 +86,33 @@ class NoteEditorTest {
     fun previewOpensAndUnavailableAttachmentCanBeRemoved() {
         DbHelper(context, name = null).use { helper ->
             val uri = "android.resource://${context.packageName}/${R.drawable.dog3}"
-            val editor = NoteViewModel(SQLiteNoteRepository(helper), SavedStateHandle(mapOf(
-                IntentConstants.ID_KEY to 4, IntentConstants.URI_KEY to uri
-            )))
+            val editor =
+                NoteViewModel(
+                    SQLiteNoteRepository(helper),
+                    SavedStateHandle(
+                        mapOf(IntentConstants.ID_KEY to 4, IntentConstants.URI_KEY to uri)
+                    ),
+                )
             var opened: String? = null
             compose.setContent {
-                NoteScreen(editor.state.collectAsState().value, editor::changeTitle, editor::changeBody,
-                    editor::edit, editor::save, {}, {}, {}, { editor.changeImage(null) }, { opened = it })
+                NoteScreen(
+                    editor.state.collectAsState().value,
+                    editor::changeTitle,
+                    editor::changeBody,
+                    editor::edit,
+                    editor::save,
+                    {},
+                    {},
+                    {},
+                    { editor.changeImage(null) },
+                    { opened = it },
+                )
             }
             compose.waitUntil(5000) {
-                compose.onAllNodes(hasContentDescription("Image attached") and isEnabled())
-                    .fetchSemanticsNodes().isNotEmpty()
+                compose
+                    .onAllNodes(hasContentDescription("Image attached") and isEnabled())
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
             compose.onNodeWithContentDescription("Image attached").performClick()
             assertEquals(uri, opened)

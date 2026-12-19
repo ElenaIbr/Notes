@@ -15,7 +15,7 @@ internal data class NoteListState(
     val query: String = "",
     val notes: List<Note> = emptyList(),
     val pendingDelete: Int? = null,
-    val deleted: Boolean = false
+    val deleted: Boolean = false,
 )
 
 internal class NoteListViewModel(private val repository: NoteRepository) : ViewModel() {
@@ -26,10 +26,11 @@ internal class NoteListViewModel(private val repository: NoteRepository) : ViewM
     fun search(query: String) {
         current.value = current.value.copy(query = query)
         load?.cancel()
-        load = viewModelScope.launch {
-            val notes = withContext(Dispatchers.IO) { repository.notes(query) }
-            current.value = current.value.copy(notes = notes)
-        }
+        load =
+            viewModelScope.launch {
+                val notes = withContext(Dispatchers.IO) { repository.notes(query) }
+                current.value = current.value.copy(notes = notes)
+            }
     }
 
     fun requestDelete(id: Int?) {

@@ -6,5 +6,5 @@ data class Note(
     val time: String,
     val uri: String,
     val id: Int? = null,
-    val dog: Int = 0
+    val dog: Int = 0,
 )

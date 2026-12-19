@@ -15,7 +15,7 @@ class SQLiteNoteRepositoryTest {
             val repository = SQLiteNoteRepository(helper)
             helper.writableDatabase.execSQL(
                 "INSERT INTO my_table (_id, title, content, time, uri, dog) VALUES (?, ?, ?, ?, ?, ?)",
-                arrayOf(42, "Sam's trip", "old", "yesterday", "content://photos/1", 7)
+                arrayOf(42, "Sam's trip", "old", "yesterday", "content://photos/1", 7),
             )
             val original = Note("Sam's trip", "old", "yesterday", "content://photos/1", 42, 7)
             val other = Note("Other", "trip", "today", "null")

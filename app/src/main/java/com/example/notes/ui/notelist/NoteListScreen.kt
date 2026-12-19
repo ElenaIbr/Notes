@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -19,7 +18,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,22 +33,29 @@ internal fun NoteListScreen(
     onSearch: (String) -> Unit,
     onOpen: (Note?) -> Unit,
     onRequestDelete: (Int?) -> Unit,
-    onConfirmDelete: () -> Unit
+    onConfirmDelete: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
     MaterialTheme(colorScheme = lightColorScheme(primary = Color.Black)) {
-        Box(Modifier.fillMaxSize().background(Color.White).background(colorResource(R.color.lavanda))) {
+        Box(
+            Modifier.fillMaxSize()
+                .background(Color.White)
+                .background(colorResource(R.color.lavanda))
+        ) {
             Column(
                 Modifier.windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                ).padding(horizontal = 15.dp)
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                        )
+                    )
+                    .padding(horizontal = 15.dp)
             ) {
                 Spacer(Modifier.height(24.dp))
 
                 Text(
                     text = "Notes",
                     style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
 
                 Spacer(Modifier.height(20.dp))
@@ -59,18 +64,26 @@ internal fun NoteListScreen(
 
                 LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Fixed(2),
-                    contentPadding = PaddingValues(
-                        top = 18.dp,
-                        bottom = 100.dp + WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-                    ),
+                    contentPadding =
+                        PaddingValues(
+                            top = 18.dp,
+                            bottom =
+                                100.dp +
+                                    WindowInsets.safeDrawing
+                                        .asPaddingValues()
+                                        .calculateBottomPadding(),
+                        ),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalItemSpacing = 6.dp
+                    verticalItemSpacing = 6.dp,
                 ) {
                     items(state.notes, key = { requireNotNull(it.id) }) { note ->
                         NoteCard(
                             note,
-                            onOpen = { focus.clearFocus(); onOpen(note) },
-                            onDelete = { onRequestDelete(note.id) }
+                            onOpen = {
+                                focus.clearFocus()
+                                onOpen(note)
+                            },
+                            onDelete = { onRequestDelete(note.id) },
                         )
                     }
                 }
@@ -80,19 +93,19 @@ internal fun NoteListScreen(
                     focus.clearFocus()
                     onOpen(null)
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .safeDrawingPadding()
-                    .padding(end = 20.dp, bottom = 32.dp)
-                    .size(56.dp),
+                modifier =
+                    Modifier.align(Alignment.BottomEnd)
+                        .safeDrawingPadding()
+                        .padding(end = 20.dp, bottom = 32.dp)
+                        .size(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 containerColor = colorResource(R.color.yellow_color),
-                contentColor = Color.Black
+                contentColor = Color.Black,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = stringResource(R.string.add_note),
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
@@ -111,32 +124,29 @@ private fun SearchField(query: String, onSearch: (String) -> Unit) {
         value = query,
         onValueChange = onSearch,
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(
-            color = MaterialTheme.colorScheme.onSurface
-        ),
+        textStyle =
+            MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(
-            onSearch = { focus.clearFocus() }
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .background(Color.White, shape)
-            .border(1.dp, Color(0xFFE0E0E0), shape),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .background(Color.White, shape)
+                .border(1.dp, Color(0xFFE0E0E0), shape),
         decorationBox = { input ->
             Row(
-                modifier = Modifier
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (query.isNotEmpty()) {
                     IconButton(onClick = { onSearch("") }) {
                         Icon(
-                            painter = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
+                            painter =
+                                painterResource(android.R.drawable.ic_menu_close_clear_cancel),
                             contentDescription = "Clear search",
                             modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -145,7 +155,7 @@ private fun SearchField(query: String, onSearch: (String) -> Unit) {
                     painter = painterResource(R.drawable.ic_loupe),
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 Spacer(Modifier.width(12.dp))
@@ -155,13 +165,13 @@ private fun SearchField(query: String, onSearch: (String) -> Unit) {
                         Text(
                             text = stringResource(R.string.searchHint),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     input()
                 }
             }
-        }
+        },
     )
 }
 
@@ -172,9 +182,13 @@ private fun DeleteDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                Text(stringResource(R.string.delete_dialog), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    stringResource(R.string.delete_dialog),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                )
                 Image(painterResource(R.drawable.dog3), null, Modifier.size(80.dp))
                 Row {
                     TextButton(onClick = onCancel, modifier = Modifier.weight(1f)) {

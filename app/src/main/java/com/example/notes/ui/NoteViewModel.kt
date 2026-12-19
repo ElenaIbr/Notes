@@ -15,7 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal enum class SaveResult { CREATED, UPDATED, FAILED }
+internal enum class SaveResult {
+    CREATED,
+    UPDATED,
+    FAILED,
+}
 
 internal data class NoteState(
     val title: String = "",
@@ -23,23 +27,24 @@ internal data class NoteState(
     val image: String? = null,
     val editing: Boolean = true,
     val saving: Boolean = false,
-    val result: SaveResult? = null
+    val result: SaveResult? = null,
 )
 
 internal class NoteViewModel(
     private val repository: NoteRepository,
-    private val saved: SavedStateHandle
+    private val saved: SavedStateHandle,
 ) : ViewModel() {
     // Activity extras seed the handle once. Subsequent recreations restore the draft.
     private val id: Int? = saved[IntentConstants.ID_KEY]
-    private val current = MutableStateFlow(
-        NoteState(
-            title = saved[IntentConstants.TITLE_KEY] ?: "",
-            body = saved[IntentConstants.DES_KEY] ?: "",
-            image = saved.get<String>(IntentConstants.URI_KEY)?.takeUnless { it == "null" },
-            editing = saved["editing"] ?: (id == null)
+    private val current =
+        MutableStateFlow(
+            NoteState(
+                title = saved[IntentConstants.TITLE_KEY] ?: "",
+                body = saved[IntentConstants.DES_KEY] ?: "",
+                image = saved.get<String>(IntentConstants.URI_KEY)?.takeUnless { it == "null" },
+                editing = saved["editing"] ?: (id == null),
+            )
         )
-    )
     val state = current.asStateFlow()
 
     fun edit() {
@@ -48,7 +53,10 @@ internal class NoteViewModel(
     }
 
     fun changeTitle(input: String) {
-        val title = input.replace("\n", "").replace("\r", "").take(20).dropLastWhile { it.isHighSurrogate() }
+        val title =
+            input.replace("\n", "").replace("\r", "").take(20).dropLastWhile {
+                it.isHighSurrogate()
+            }
         if (input.length > 20 && current.value.title.length == 20) return
         saved[IntentConstants.TITLE_KEY] = title
         current.value = current.value.copy(title = title)
@@ -76,16 +84,18 @@ internal class NoteViewModel(
                             id = id,
                             title = draft.title,
                             dec = draft.body,
-                            time = SimpleDateFormat("dd/MM kk:mm", Locale.getDefault()).format(Date()),
-                            uri = draft.image ?: "null"
+                            time =
+                                SimpleDateFormat("dd/MM kk:mm", Locale.getDefault()).format(Date()),
+                            uri = draft.image ?: "null",
                         )
                     )
                 }
                 saved["editing"] = false
-                current.value = draft.copy(
-                    editing = false,
-                    result = if (id == null) SaveResult.CREATED else SaveResult.UPDATED
-                )
+                current.value =
+                    draft.copy(
+                        editing = false,
+                        result = if (id == null) SaveResult.CREATED else SaveResult.UPDATED,
+                    )
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
