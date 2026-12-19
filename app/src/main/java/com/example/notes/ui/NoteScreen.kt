@@ -47,8 +47,14 @@ internal fun NoteScreen(
         if (editable) titleFocus.requestFocus()
     }
     MaterialTheme {
-        Box(Modifier.fillMaxSize().background(Color.White).background(colorResource(R.color.lavanda))) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
+        Box(
+            Modifier.fillMaxSize()
+                .background(Color.White)
+                .background(colorResource(R.color.lavanda))
+                .safeDrawingPadding()
+        ) {
+            // Reserve the action row outside the scroll viewport so it cannot cover the caret.
+            Column(Modifier.fillMaxSize().padding(bottom = 96.dp).verticalScroll(rememberScrollState())) {
                 Row(Modifier.padding(top = 10.dp, end = 20.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack, enabled = !state.saving) {

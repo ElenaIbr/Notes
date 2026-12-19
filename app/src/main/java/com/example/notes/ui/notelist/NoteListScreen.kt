@@ -40,7 +40,11 @@ internal fun NoteListScreen(
     val focus = LocalFocusManager.current
     MaterialTheme(colorScheme = lightColorScheme(primary = Color.Black)) {
         Box(Modifier.fillMaxSize().background(Color.White).background(colorResource(R.color.lavanda))) {
-            Column(Modifier.padding(horizontal = 15.dp)) {
+            Column(
+                Modifier.windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                ).padding(horizontal = 15.dp)
+            ) {
                 Spacer(Modifier.height(24.dp))
 
                 Text(
@@ -55,7 +59,10 @@ internal fun NoteListScreen(
 
                 LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Fixed(2),
-                    contentPadding = PaddingValues(top = 18.dp, bottom = 100.dp),
+                    contentPadding = PaddingValues(
+                        top = 18.dp,
+                        bottom = 100.dp + WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalItemSpacing = 6.dp
                 ) {
@@ -75,6 +82,7 @@ internal fun NoteListScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    .safeDrawingPadding()
                     .padding(end = 20.dp, bottom = 32.dp)
                     .size(56.dp),
                 shape = RoundedCornerShape(16.dp),

@@ -43,6 +43,7 @@ class NoteActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableLightEdgeToEdge()
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
             BackHandler(enabled = state.saving) { }

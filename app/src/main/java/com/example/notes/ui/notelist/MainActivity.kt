@@ -16,6 +16,7 @@ import com.example.notes.R
 import com.example.notes.app.MyApplication
 import com.example.notes.model.Note
 import com.example.notes.ui.NoteActivity
+import com.example.notes.ui.enableLightEdgeToEdge
 import com.example.notes.utilits.IntentConstants
 
 class MainActivity : ComponentActivity() {
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableLightEdgeToEdge()
         model.search(model.state.value.query)
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
