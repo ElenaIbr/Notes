@@ -1,138 +1,72 @@
 package com.example.notes.ui.notelist
 
-import android.app.AlertDialog
 import android.content.Intent
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.View
-import android.widget.Button
-import android.widget.TextView
 import android.widget.Toast
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.StaggeredGridLayoutManager
-import com.example.notes.ui.NoteActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.notes.R
 import com.example.notes.app.MyApplication
-import com.example.notes.databinding.ActivityMainBinding
+import com.example.notes.model.Note
+import com.example.notes.ui.NoteActivity
+import com.example.notes.ui.enableLightEdgeToEdge
+import com.example.notes.utilits.IntentConstants
+import kotlinx.coroutines.launch
 
-@Suppress("NAME_SHADOWING")
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
+    private val model by
+        viewModels<NoteListViewModel> {
+            viewModelFactory {
+                initializer { NoteListViewModel((application as MyApplication).noteRepository) }
+            }
+        }
 
-    private lateinit var mBinding: ActivityMainBinding
-
-    //lateinit var myDbManager : DbManager
-    lateinit var myAdapter : NoteListAdapter
-
-    val context = this
+    private val editor =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            lifecycleScope.launch {
+                (application as MyApplication).noteSaves.awaitPending()
+                model.search("")
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        //myDbManager = DbManager(this)
-        myAdapter = NoteListAdapter(ArrayList(), this)
-
-        mBinding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(mBinding.root)
-
-        initAdapter()
-        searchView()
+        enableLightEdgeToEdge()
+        model.search(model.state.value.query)
+        setContent {
+            val state by model.state.collectAsStateWithLifecycle()
+            if (state.deleted) {
+                LaunchedEffect(Unit) {
+                    Toast.makeText(this@MainActivity, R.string.delete, Toast.LENGTH_SHORT).show()
+                    model.messageShown()
+                }
+            }
+            NoteListScreen(
+                state,
+                model::search,
+                ::openEditor,
+                model::requestDelete,
+                model::confirmDelete,
+            )
+        }
     }
 
-    override fun onResume() {
-        super.onResume()
-        mBinding.editt.text?.clear()
-        mBinding.editt.clearFocus()
-        fillArrayForAdapter()
-
-        myAdapter.updateAdapter((application as MyApplication).myDbManager.readDbData(""))
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        //myDbManager.closeDb()
-    }
-
-    fun onClickAdd(view: View) {
+    private fun openEditor(note: Note?) {
         val intent = Intent(this, NoteActivity::class.java)
-        startActivity(intent)
-    }
-
-    private fun searchView() {
-
-        mBinding.editt.addTextChangedListener(object : TextWatcher {
-
-            override fun afterTextChanged(s: Editable) {}
-
-            override fun beforeTextChanged(s: CharSequence, start: Int,
-                                           count: Int, after: Int) {}
-
-            override fun onTextChanged(s: CharSequence, start: Int,
-                                       before: Int, count: Int) {
-                myAdapter.updateAdapter((application as MyApplication).myDbManager.readDbData(s.toString()))
-            }
-        })
-    }
-
-    private fun initAdapter() {
-
-        val swapper = deleteBySwap()
-        swapper.attachToRecyclerView(mBinding.rView)
-        mBinding.rView.adapter = myAdapter
-
-        val layoutManager = StaggeredGridLayoutManager(
-            2, // span count
-            StaggeredGridLayoutManager.VERTICAL) // orientation
-
-        mBinding.rView.layoutManager = layoutManager
-    }
-
-    private fun fillArrayForAdapter() {
-        myAdapter.updateAdapter((application as MyApplication).myDbManager.readDbData(""))
-    }
-
-    private fun deleteBySwap(): ItemTouchHelper {
-        return ItemTouchHelper(object: ItemTouchHelper.
-        SimpleCallback(0, ItemTouchHelper.RIGHT){
-            override fun onMove(
-                recyclerView: RecyclerView,
-                viewHolder: RecyclerView.ViewHolder,
-                target: RecyclerView.ViewHolder
-            ): Boolean {
-                return false
-            }
-
-            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-                showDialog(
-                    onYesClick = {
-                        myAdapter.deleteLine(viewHolder.adapterPosition, (application as MyApplication).myDbManager)
-                        mBinding.emptLst.visibility = View.VISIBLE
-                        Toast.makeText(context, getString(R.string.delete), Toast.LENGTH_SHORT).show()
-                    }
-                )
-            }
-        })
-    }
-
-    fun showDialog(onYesClick: () -> Unit) {
-        val builder = AlertDialog.Builder(this)
-            .create()
-        val view = layoutInflater.inflate(R.layout.delete_dialog,null)
-        val cancelButton = view.findViewById<TextView>(R.id.dialogButtonCancel)
-        val yesButton = view.findViewById<TextView>(R.id.dialogButtonOK)
-        builder.setView(view)
-        cancelButton.setOnClickListener {
-            builder.dismiss()
-            myAdapter.updateAdapter((application as MyApplication).myDbManager.readDbData(""))
-            mBinding.emptLst.visibility = View.GONE
+        if (note != null) {
+            intent.putExtra(IntentConstants.TITLE_KEY, note.title)
+            intent.putExtra(IntentConstants.DES_KEY, note.dec)
+            intent.putExtra(IntentConstants.ID_KEY, requireNotNull(note.id))
+            intent.putExtra(IntentConstants.URI_KEY, note.uri)
         }
-        yesButton.setOnClickListener {
-            builder.dismiss()
-            onYesClick()
-        }
-        builder.setCanceledOnTouchOutside(true)
-        builder.show()
+        editor.launch(intent)
     }
 }

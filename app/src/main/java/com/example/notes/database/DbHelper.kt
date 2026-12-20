@@ -4,8 +4,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class DbHelper(context: Context) : SQLiteOpenHelper(context, DbClass.COLUMN_NAME_TITLE, null,
-    DbClass.DATABASE_VERSION) {
+internal class DbHelper(context: Context, name: String? = DbClass.DATABASE_NAME) :
+    SQLiteOpenHelper(context, name, null, DbClass.DATABASE_VERSION) {
     override fun onCreate(db: SQLiteDatabase?) {
         db?.execSQL(DbClass.SQL_CREATE_TABLE)
     }

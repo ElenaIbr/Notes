@@ -1,89 +1,68 @@
 package com.example.notes.database
 
 import android.content.ContentValues
-import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import android.provider.BaseColumns
 import com.example.notes.model.Note
 
-class DbManager(context: Context) {
+internal class DbManager(private val helper: DbHelper) {
+    private val byId = "${BaseColumns._ID} = ?"
 
-    private val myDbHelper = DbHelper(context)
-    private var db: SQLiteDatabase? = null
+    fun insert(note: Note): Int =
+        helper.writableDatabase.insertOrThrow(DbClass.TABLE_NAME, null, note.values()).toInt()
 
-    fun openDb() {
-        db = myDbHelper.writableDatabase
-    }
-
-    fun insertToDb (title: String, content: String, time: String, uri: String) {
-        val values = ContentValues()
-        values.put(DbClass.COLUMN_NAME_TITLE, title)
-        values.put(DbClass.COLUMN_NAME_CONTENT, content)
-        values.put(DbClass.COLUMN_TIME, time)
-        values.put(DbClass.COLUMN_URI, uri)
-
-        db?.insert(DbClass.TABLE_NAME, null, values)
-    }
-
-    fun updateLine (title: String, content: String, id: Int, time: String, uri: String) {
-        val itemToUpdate = BaseColumns._ID + "=$id"
-        val values = ContentValues()
-
-        values.put(DbClass.COLUMN_NAME_TITLE, title)
-        values.put(DbClass.COLUMN_NAME_CONTENT, content)
-        values.put(DbClass.COLUMN_TIME, time)
-        values.put(DbClass.COLUMN_URI, uri)
-
-        db?.update(DbClass.TABLE_NAME, values, itemToUpdate, null)
-    }
-
-    fun readDbData(searchTxt : String) : ArrayList<Note> {
-        var dataList = ArrayList<Note>()
-
-        val select = "${DbClass.COLUMN_NAME_TITLE} like ?"
-        val cursor = db?.query(
-            DbClass.TABLE_NAME,   // The table to query
-            null,             // The array of columns to return (pass null to get all)
-            select,              // The columns for the WHERE clause
-            arrayOf("%$searchTxt%"),          // The values for the WHERE clause
-            null,                   // don't group the rows
-            null,                   // don't filter by row groups
-            null               // The sort order
+    fun update(id: Int, note: Note) {
+        helper.writableDatabase.update(
+            DbClass.TABLE_NAME,
+            note.values(),
+            byId,
+            arrayOf(id.toString()),
         )
+    }
 
+    fun delete(id: Int) {
+        helper.writableDatabase.delete(DbClass.TABLE_NAME, byId, arrayOf(id.toString()))
+    }
 
-        with(cursor) {
-            while (this?.moveToNext()!!) {
-                val dataTitle = this.getString(this.getColumnIndex(DbClass.COLUMN_NAME_TITLE))
-                val dataDes = this.getString(this.getColumnIndex(DbClass.COLUMN_NAME_CONTENT))
-                val dataId = this.getInt(this.getColumnIndex(BaseColumns._ID))
-                val time = this.getString(this.getColumnIndex(DbClass.COLUMN_TIME))
-                val uri = this.getString(this.getColumnIndex(DbClass.COLUMN_URI))
-                val dog = this.getInt(this.getColumnIndex(DbClass.COLUMN_DOG_RES))
-
-                val noteItem = Note()
-                noteItem.id = dataId
-                noteItem.title = dataTitle.toString()
-                noteItem.dec = dataDes.toString()
-                noteItem.time = time
-                noteItem.uri = uri
-                noteItem.dog = dog
-
-
-                dataList.add(noteItem)
-            }
+    private fun Note.values() =
+        ContentValues().apply {
+            put(DbClass.COLUMN_NAME_TITLE, title)
+            put(DbClass.COLUMN_NAME_CONTENT, dec)
+            put(DbClass.COLUMN_TIME, time)
+            put(DbClass.COLUMN_URI, uri)
         }
-        cursor?.close()
 
-        return dataList
-    }
-
-    fun closeDb() {
-        myDbHelper.close()
-    }
-
-    fun deleteFromDb (id: String) {
-        val itemToDelete = BaseColumns._ID + "=$id"
-        db?.delete(DbClass.TABLE_NAME, itemToDelete, null)
+    fun query(title: String): List<Note> {
+        return helper.readableDatabase
+            .query(
+                DbClass.TABLE_NAME,
+                null,
+                "${DbClass.COLUMN_NAME_TITLE} LIKE ?",
+                arrayOf("%$title%"),
+                null,
+                null,
+                null,
+            )
+            .use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(BaseColumns._ID)
+                val titleIndex = cursor.getColumnIndexOrThrow(DbClass.COLUMN_NAME_TITLE)
+                val contentIndex = cursor.getColumnIndexOrThrow(DbClass.COLUMN_NAME_CONTENT)
+                val timeIndex = cursor.getColumnIndexOrThrow(DbClass.COLUMN_TIME)
+                val uriIndex = cursor.getColumnIndexOrThrow(DbClass.COLUMN_URI)
+                val dogIndex = cursor.getColumnIndexOrThrow(DbClass.COLUMN_DOG_RES)
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(
+                            Note(
+                                id = cursor.getInt(idIndex),
+                                title = cursor.getString(titleIndex),
+                                dec = cursor.getString(contentIndex).toString(),
+                                time = cursor.getString(timeIndex).orEmpty(),
+                                uri = cursor.getString(uriIndex) ?: "null",
+                                dog = cursor.getInt(dogIndex),
+                            )
+                        )
+                    }
+                }
+            }
     }
 }
