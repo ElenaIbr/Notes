@@ -34,14 +34,13 @@ internal fun NoteScreen(
     onTitle: (String) -> Unit,
     onBody: (String) -> Unit,
     onEdit: () -> Unit,
-    onSave: () -> Unit,
     onBack: () -> Unit,
     onShare: () -> Unit,
     onPick: () -> Unit,
     onRemove: () -> Unit,
     onView: (String) -> Unit,
 ) {
-    val editable = state.editing && !state.saving
+    val editable = state.editing
     val titleFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (editable) titleFocus.requestFocus() }
     MaterialTheme {
@@ -59,7 +58,7 @@ internal fun NoteScreen(
                     Modifier.padding(top = 10.dp, end = 20.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onBack, enabled = !state.saving) {
+                    IconButton(onClick = onBack) {
                         Icon(
                             painterResource(R.drawable.ic_arrow_back),
                             stringResource(R.string.back_to_list),
@@ -102,14 +101,7 @@ internal fun NoteScreen(
                         R.drawable.ic_baseline_image_24,
                         R.string.attach_image,
                         R.color.gray,
-                    ) {
-                        if (!state.saving) onPick()
-                    }
-                    NoteAction(
-                        R.drawable.ic_baseline_save_24,
-                        R.string.save_note,
-                        R.color.yellow_color,
-                        onSave,
+                        onPick,
                     )
                 } else {
                     NoteAction(
@@ -192,5 +184,5 @@ private fun NoteAction(icon: Int, label: Int, color: Int, onClick: () -> Unit) {
 @Preview(widthDp = 412, heightDp = 450)
 @Composable
 private fun NotePreview() {
-    NoteScreen(NoteState("Weekend", "Book train tickets"), {}, {}, {}, {}, {}, {}, {}, {}, {})
+    NoteScreen(NoteState("Weekend", "Book train tickets"), {}, {}, {}, {}, {}, {}, {}, {})
 }

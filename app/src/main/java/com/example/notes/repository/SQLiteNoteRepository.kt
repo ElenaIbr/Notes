@@ -12,9 +12,10 @@ internal class SQLiteNoteRepository(helper: DbHelper) : NoteRepository {
 
     override fun notes(title: String): List<Note> = source.query(title).asReversed()
 
-    override fun save(note: Note) {
-        val id = note.id
-        if (id == null) source.insert(note) else source.update(id, note)
+    override fun save(note: Note): Int {
+        val id = note.id ?: return source.insert(note)
+        source.update(id, note)
+        return id
     }
 
     override fun delete(id: Int) = source.delete(id)

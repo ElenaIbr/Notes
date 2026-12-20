@@ -5,11 +5,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
@@ -46,30 +44,24 @@ class NoteActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        val app = application as MyApplication
+        model.savePending(app.noteSaves) {
+            Toast.makeText(app, R.string.save_failed, Toast.LENGTH_SHORT).show()
+        }
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableLightEdgeToEdge()
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
-            BackHandler(enabled = state.saving) {}
-            LaunchedEffect(state.result) {
-                val result = state.result ?: return@LaunchedEffect
-                val message =
-                    when (result) {
-                        SaveResult.CREATED -> R.string.note_created
-                        SaveResult.UPDATED -> R.string.note_updated
-                        SaveResult.FAILED -> R.string.save_failed
-                    }
-                Toast.makeText(this@NoteActivity, message, Toast.LENGTH_SHORT).show()
-                model.resultShown()
-                if (result == SaveResult.CREATED) finish()
-            }
             NoteScreen(
                 state = state,
                 onTitle = model::changeTitle,
                 onBody = model::changeBody,
                 onEdit = model::edit,
-                onSave = model::save,
                 onBack = { finish() },
                 onShare = {
                     startActivity(

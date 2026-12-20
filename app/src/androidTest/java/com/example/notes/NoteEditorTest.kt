@@ -3,29 +3,120 @@ package com.example.notes
 import android.content.Intent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.notes.app.MyApplication
+import com.example.notes.app.NoteSaveQueue
 import com.example.notes.database.DbHelper
+import com.example.notes.model.Note
 import com.example.notes.repository.SQLiteNoteRepository
 import com.example.notes.ui.*
+import com.example.notes.ui.notelist.MainActivity
 import com.example.notes.utilits.IntentConstants
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
+private fun NoteSaveQueue.drain() = runBlocking(Dispatchers.Main) { awaitPending() }
+
 class NoteActivityTest {
-    @get:Rule val compose = createAndroidComposeRule<NoteActivity>()
+    @get:Rule val compose = createEmptyComposeRule()
+    private val app = ApplicationProvider.getApplicationContext<MyApplication>()
+    private val title = UUID.randomUUID().toString().take(20)
+
+    @org.junit.After
+    fun removeFixture() {
+        app.noteSaves.drain()
+        app.noteRepository
+            .notes(title)
+            .filter { it.title == title }
+            .forEach { app.noteRepository.delete(requireNotNull(it.id)) }
+    }
 
     @Test
-    fun draftSurvivesRecreationAndTitleIsLimited() {
-        compose.onNodeWithContentDescription("Title").performTextInput("123456789012345678901")
-        compose.onNodeWithContentDescription("Text").performTextInput("one\ntwo")
-        compose.activityRule.scenario.recreate()
-        compose.onNodeWithText("12345678901234567890").assertIsDisplayed()
-        compose.onNodeWithText("one\ntwo").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Save note").assertIsDisplayed()
+    fun systemBackFromNewDraftRefreshesListAfterInsert() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithContentDescription("Add note").performClick()
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithContentDescription("Title").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Title").performTextInput(title)
+            Espresso.closeSoftKeyboard()
+            Espresso.pressBack()
+            compose.waitUntil(5000) {
+                compose
+                    .onAllNodesWithContentDescription("Add note")
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            compose.onNodeWithText(title).assertIsDisplayed()
+            assertEquals(1, app.noteRepository.notes(title).size)
+        }
+    }
+
+    @Test
+    fun backgroundRecreationAndBackKeepOneNote() {
+        ActivityScenario.launch(NoteActivity::class.java).use { scenario ->
+            compose.onNodeWithContentDescription("Save note").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Title").performTextInput(title + "x")
+            compose.onNodeWithContentDescription("Text").performTextInput("one\ntwo")
+            scenario.moveToState(Lifecycle.State.CREATED)
+            app.noteSaves.drain()
+            val first = app.noteRepository.notes(title).single()
+            assertEquals(title, first.title)
+            assertEquals("one\ntwo", first.dec)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            scenario.recreate()
+            compose.onNodeWithText(title).assertIsDisplayed()
+            compose.onNodeWithContentDescription("Text").performTextReplacement("after resume")
+            compose.onNodeWithContentDescription("Back to notes").performClick()
+            compose.waitUntil(5000) { scenario.state == Lifecycle.State.DESTROYED }
+            app.noteSaves.drain()
+            val last = app.noteRepository.notes(title).single()
+            assertEquals(first.id, last.id)
+            assertEquals("after resume", last.dec)
+        }
+    }
+
+    @Test
+    fun openingViewerSavesPendingEditWithImage() {
+        val uri = "android.resource://${app.packageName}/drawable/dog3"
+        val id = app.noteRepository.save(Note(title, "before", "today", uri))
+        val intent =
+            Intent(app, NoteActivity::class.java).apply {
+                putExtra(IntentConstants.ID_KEY, id)
+                putExtra(IntentConstants.TITLE_KEY, title)
+                putExtra(IntentConstants.DES_KEY, "before")
+                putExtra(IntentConstants.URI_KEY, uri)
+            }
+        ActivityScenario.launch<NoteActivity>(intent).use { scenario ->
+            compose.onNodeWithContentDescription("Edit note").performClick()
+            compose.onNodeWithContentDescription("Text").performTextReplacement("before viewer")
+            compose.waitUntil(5000) {
+                compose
+                    .onAllNodes(hasContentDescription("Image attached") and isEnabled())
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Image attached").performClick()
+            compose.waitUntil(5000) { scenario.state == Lifecycle.State.CREATED }
+            app.noteSaves.drain()
+            val saved = app.noteRepository.notes(title).single()
+            assertEquals(id, saved.id)
+            assertEquals("before viewer", saved.dec)
+            assertEquals(uri, saved.uri)
+            Espresso.pressBack()
+            compose.onNodeWithContentDescription("Remove image").assertIsDisplayed()
+        }
     }
 }
 
@@ -34,51 +125,41 @@ class NoteEditorTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun savesOnceAndUpdatesSameRowWithReplacementAndRemoval() {
+    fun emptyDraftAndRepeatedPausesDoNotInsertDuplicates() {
         DbHelper(context, name = null).use { helper ->
             val repository = SQLiteNoteRepository(helper)
-            val draft = NoteViewModel(repository, SavedStateHandle())
+            val handle = SavedStateHandle()
+            val draft = NoteViewModel(repository, handle)
+            val queue = NoteSaveQueue()
+            fun pause() = draft.savePending(queue) { fail("Unexpected save failure") }
+            compose.runOnIdle {
+                pause()
+                draft.changeTitle("  ")
+                pause()
+            }
+            queue.drain()
+            assertTrue(repository.notes().isEmpty())
+            compose.runOnIdle {
+                draft.changeImage("content://photos/1")
+                pause()
+                pause()
+                draft.changeImage("content://photos/2")
+                pause()
+            }
+            queue.drain()
+            val row = repository.notes().single()
+            assertEquals(row.id, handle.get<Int>(IntentConstants.ID_KEY))
+            assertEquals("content://photos/2", row.uri)
             compose.runOnIdle {
                 draft.changeBody("Body")
-                draft.changeImage("content://photos/1")
-                draft.save()
-                draft.save()
+                draft.changeImage(null)
+                pause()
             }
-            compose.waitUntil(5000) { draft.state.value.result == SaveResult.CREATED }
-            val row = repository.notes().single()
-            assertEquals("content://photos/1", row.uri)
-            val handle =
-                SavedStateHandle(
-                    mapOf(
-                        IntentConstants.ID_KEY to row.id,
-                        IntentConstants.TITLE_KEY to row.title,
-                        IntentConstants.DES_KEY to row.dec,
-                        IntentConstants.URI_KEY to row.uri,
-                    )
-                )
-            val editor = NoteViewModel(repository, handle)
-            assertFalse(editor.state.value.editing)
-            compose.runOnIdle {
-                editor.edit()
-                editor.changeTitle("Updated")
-                editor.changeImage("content://photos/2")
-                editor.save()
-            }
-            compose.waitUntil(5000) { editor.state.value.result == SaveResult.UPDATED }
-            val updated = repository.notes().single()
-            assertEquals(row.id, updated.id)
-            assertEquals("Updated", updated.title)
-            assertEquals("Body", updated.dec)
-            assertEquals("content://photos/2", updated.uri)
-            assertFalse(editor.state.value.editing)
-            compose.runOnIdle {
-                editor.resultShown()
-                editor.edit()
-                editor.changeImage(null)
-                editor.save()
-            }
-            compose.waitUntil(5000) { editor.state.value.result == SaveResult.UPDATED }
-            assertEquals("null", repository.notes().single().uri)
+            queue.drain()
+            assertEquals(
+                row.copy(dec = "Body", uri = "null", time = repository.notes().single().time),
+                repository.notes().single(),
+            )
         }
     }
 
@@ -100,7 +181,6 @@ class NoteEditorTest {
                     editor::changeTitle,
                     editor::changeBody,
                     editor::edit,
-                    editor::save,
                     {},
                     {},
                     {},

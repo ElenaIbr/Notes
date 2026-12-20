@@ -8,7 +8,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.davemorrissey.labs.subscaleview.ImageSource
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
@@ -23,8 +22,6 @@ class ImageActivity : AppCompatActivity() {
         val blackSurface = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = blackSurface, navigationBarStyle = blackSurface)
         setContentView(R.layout.activity_image)
-        WindowCompat.getInsetsController(window, window.decorView)
-            .hide(WindowInsetsCompat.Type.statusBars())
 
         val content = findViewById<View>(R.id.image_root)
         ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->

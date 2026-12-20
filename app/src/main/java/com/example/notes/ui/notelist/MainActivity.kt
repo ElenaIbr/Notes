@@ -10,6 +10,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.notes.R
@@ -18,6 +19,7 @@ import com.example.notes.model.Note
 import com.example.notes.ui.NoteActivity
 import com.example.notes.ui.enableLightEdgeToEdge
 import com.example.notes.utilits.IntentConstants
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val model by
@@ -29,7 +31,10 @@ class MainActivity : ComponentActivity() {
 
     private val editor =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            model.search("")
+            lifecycleScope.launch {
+                (application as MyApplication).noteSaves.awaitPending()
+                model.search("")
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {

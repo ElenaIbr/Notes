@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 
 // The list and editor stay light even when the device uses dark mode.
 internal fun ComponentActivity.enableLightEdgeToEdge() {
-    val lightSurface = SystemBarStyle.light(Color.TRANSPARENT, 0x66000000)
-    enableEdgeToEdge(statusBarStyle = lightSurface, navigationBarStyle = lightSurface)
+    enableEdgeToEdge(
+        statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+        navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, 0x66000000),
+    )
 }

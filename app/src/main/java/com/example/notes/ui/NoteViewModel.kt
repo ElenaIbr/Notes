@@ -2,32 +2,24 @@ package com.example.notes.ui
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import com.example.notes.app.NoteSaveQueue
 import com.example.notes.model.Note
 import com.example.notes.repository.NoteRepository
 import com.example.notes.utilits.IntentConstants
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-internal enum class SaveResult {
-    CREATED,
-    UPDATED,
-    FAILED,
-}
 
 internal data class NoteState(
     val title: String = "",
     val body: String = "",
     val image: String? = null,
     val editing: Boolean = true,
-    val saving: Boolean = false,
-    val result: SaveResult? = null,
 )
 
 internal class NoteViewModel(
@@ -35,7 +27,7 @@ internal class NoteViewModel(
     private val saved: SavedStateHandle,
 ) : ViewModel() {
     // Activity extras seed the handle once. Subsequent recreations restore the draft.
-    private val id: Int? = saved[IntentConstants.ID_KEY]
+    private var id: Int? = saved[IntentConstants.ID_KEY]
     private val current =
         MutableStateFlow(
             NoteState(
@@ -46,6 +38,7 @@ internal class NoteViewModel(
             )
         )
     val state = current.asStateFlow()
+    private var persisted = current.value.copy(editing = true)
 
     fun edit() {
         saved["editing"] = true
@@ -72,39 +65,42 @@ internal class NoteViewModel(
         current.value = current.value.copy(image = uri)
     }
 
-    fun save() {
+    fun savePending(queue: NoteSaveQueue, onFailure: () -> Unit) {
         val draft = current.value
-        if (!draft.editing || draft.saving) return
-        current.value = draft.copy(saving = true)
-        viewModelScope.launch {
+        if (!draft.editing) return
+
+        // Compare inside the queue: an earlier pause may still be inserting this draft.
+        queue.enqueue {
+            if (draft == persisted) return@enqueue
+            if (
+                id == null && draft.title.isBlank() && draft.body.isBlank() && draft.image == null
+            ) {
+                return@enqueue
+            }
+            val rowId = id
             try {
-                withContext(Dispatchers.IO) {
-                    repository.save(
-                        Note(
-                            id = id,
-                            title = draft.title,
-                            dec = draft.body,
-                            time =
-                                SimpleDateFormat("dd/MM kk:mm", Locale.getDefault()).format(Date()),
-                            uri = draft.image ?: "null",
+                val savedId =
+                    withContext(Dispatchers.IO) {
+                        repository.save(
+                            Note(
+                                id = rowId,
+                                title = draft.title,
+                                dec = draft.body,
+                                time =
+                                    SimpleDateFormat("dd/MM kk:mm", Locale.getDefault())
+                                        .format(Date()),
+                                uri = draft.image ?: "null",
+                            )
                         )
-                    )
-                }
-                saved["editing"] = false
-                current.value =
-                    draft.copy(
-                        editing = false,
-                        result = if (id == null) SaveResult.CREATED else SaveResult.UPDATED,
-                    )
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    }
+                id = savedId
+                saved[IntentConstants.ID_KEY] = savedId
+                persisted = draft
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                current.value = draft.copy(result = SaveResult.FAILED)
+                onFailure()
             }
         }
-    }
-
-    fun resultShown() {
-        current.value = current.value.copy(result = null)
     }
 }

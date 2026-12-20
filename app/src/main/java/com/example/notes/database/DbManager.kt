@@ -7,9 +7,8 @@ import com.example.notes.model.Note
 internal class DbManager(private val helper: DbHelper) {
     private val byId = "${BaseColumns._ID} = ?"
 
-    fun insert(note: Note) {
-        helper.writableDatabase.insertOrThrow(DbClass.TABLE_NAME, null, note.values())
-    }
+    fun insert(note: Note): Int =
+        helper.writableDatabase.insertOrThrow(DbClass.TABLE_NAME, null, note.values()).toInt()
 
     fun update(id: Int, note: Note) {
         helper.writableDatabase.update(

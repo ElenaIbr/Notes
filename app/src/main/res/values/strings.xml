@@ -13,13 +13,10 @@
     <string name="delete_note">Delete note</string>
     <string name="back_to_list">Back to notes</string>
     <string name="edit_note">Edit note</string>
-    <string name="save_note">Save note</string>
     <string name="attach_image">Attach image</string>
     <string name="remove_image">Remove image</string>
     <string name="image_unavailable">Image unavailable</string>
     <string name="share_note">Share</string>
-    <string name="note_created">New note saved!</string>
-    <string name="note_updated">Changes saved!</string>
     <string name="save_failed">Could not save note. Try again.</string>
     <string name="empty_title">No title</string>
     <string name="empty_description">No description</string>
