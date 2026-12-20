@@ -36,6 +36,7 @@ internal fun NoteListScreen(
     onConfirmDelete: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
+
     MaterialTheme(colorScheme = lightColorScheme(primary = Color.Black)) {
         Box(
             Modifier.fillMaxSize()
@@ -50,23 +51,20 @@ internal fun NoteListScreen(
                     )
                     .padding(horizontal = 15.dp)
             ) {
-                Spacer(Modifier.height(24.dp))
-
-                Text(
-                    text = "Notes",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                SearchField(state.query, onSearch)
-
                 LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Fixed(2),
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(
+                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                                )
+                            ),
                     contentPadding =
                         PaddingValues(
-                            top = 18.dp,
+                            start = 15.dp,
+                            end = 15.dp,
+                            top = 24.dp,
                             bottom =
                                 100.dp +
                                     WindowInsets.safeDrawing
@@ -76,7 +74,20 @@ internal fun NoteListScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalItemSpacing = 6.dp,
                 ) {
-                    items(state.notes, key = { requireNotNull(it.id) }) { note ->
+                    item(key = "header", span = StaggeredGridItemSpan.FullLine) {
+                        Text(
+                            text = "Notes",
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 14.dp),
+                        )
+                    }
+
+                    item(key = "search", span = StaggeredGridItemSpan.FullLine) {
+                        Box(Modifier.padding(bottom = 12.dp)) { SearchField(state.query, onSearch) }
+                    }
+
+                    items(items = state.notes, key = { requireNotNull(it.id) }) { note ->
                         NoteCard(
                             note,
                             onOpen = {
@@ -139,18 +150,6 @@ private fun SearchField(query: String, onSearch: (String) -> Unit) {
                     Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { onSearch("") }) {
-                        Icon(
-                            painter =
-                                painterResource(android.R.drawable.ic_menu_close_clear_cancel),
-                            contentDescription = "Clear search",
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
                 Icon(
                     painter = painterResource(R.drawable.ic_loupe),
                     contentDescription = null,
@@ -169,6 +168,20 @@ private fun SearchField(query: String, onSearch: (String) -> Unit) {
                         )
                     }
                     input()
+                }
+
+                Spacer(Modifier.width(12.dp))
+
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onSearch("") }) {
+                        Icon(
+                            painter =
+                                painterResource(android.R.drawable.ic_menu_close_clear_cancel),
+                            contentDescription = "Clear search",
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         },

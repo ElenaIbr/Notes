@@ -1,5 +1,6 @@
 package com.example.notes.ui.notelist
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -45,7 +47,7 @@ internal fun NoteCard(note: Note, onOpen: () -> Unit, onDelete: () -> Unit) {
         Surface(
             shape = RoundedCornerShape(10.dp),
             color = colorResource(R.color.yellow),
-            shadowElevation = 3.dp,
+            border = BorderStroke(1.dp, Color.Black.copy(alpha = 0.1f)),
             modifier =
                 Modifier.fillMaxWidth().semantics {
                     customActions =
